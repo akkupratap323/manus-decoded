@@ -1,0 +1,569 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1800" font-family="Inter, -apple-system, Segoe UI, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0a0e1a"/>
+      <stop offset="100%" stop-color="#101728"/>
+    </linearGradient>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/>
+    </marker>
+    <marker id="arC" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#06b6d4"/>
+    </marker>
+    <marker id="arO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#f97316"/>
+    </marker>
+    <marker id="arG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#10b981"/>
+    </marker>
+    <marker id="arR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/>
+    </marker>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3"/>
+      <feOffset dx="0" dy="2"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.4"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="2000" height="1800" fill="url(#bg)"/>
+
+  <text x="1000" y="44" text-anchor="middle" font-size="28" font-weight="800" fill="#f1f5f9">Manus — Low-Level Systems Architecture</text>
+  <text x="1000" y="68" text-anchor="middle" font-size="13" fill="#94a3b8">Per-iteration ReAct loop · KV-cache state · multi-agent call protocol · tool dispatch tree · sandbox internals · FS-as-memory access patterns</text>
+
+  <!-- ============================================ -->
+  <!-- SECTION A: ONE REACT ITERATION (top band)  -->
+  <!-- ============================================ -->
+  <g filter="url(#sh)">
+    <rect x="20" y="95" width="1320" height="320" rx="10" fill="#111827" stroke="#334155"/>
+    <text x="40" y="120" font-size="14" font-weight="800" fill="#06b6d4">A · ONE REACT ITERATION  (executor agent, t = N)</text>
+    <text x="40" y="138" font-size="11" fill="#64748b" font-family="ui-monospace, Menlo, monospace">// duration ≈ 1-6 s wall · ≈ 50 of these per task · 100:1 input:output token ratio</text>
+
+    <!-- 8 steps as a horizontal pipeline -->
+    <g font-family="ui-monospace, Menlo, monospace" font-size="10">
+      <!-- step 1 -->
+      <rect x="40" y="160" width="150" height="230" rx="6" fill="#0b1224" stroke="#1e293b"/>
+      <text x="115" y="178" text-anchor="middle" font-size="11" font-weight="700" fill="#cbd5e1">① Assemble prompt</text>
+      <text x="50" y="200" fill="#94a3b8">events = read_event_</text>
+      <text x="50" y="213" fill="#94a3b8">  stream(session_id)</text>
+      <text x="50" y="226" fill="#94a3b8">prompt = render(</text>
+      <text x="50" y="239" fill="#94a3b8">  SYS_PROMPT_STATIC,</text>
+      <text x="50" y="252" fill="#94a3b8">  tool_defs,</text>
+      <text x="50" y="265" fill="#94a3b8">  events,        // ⬅ append-only</text>
+      <text x="50" y="278" fill="#94a3b8">  todo_md_recite</text>
+      <text x="50" y="291" fill="#94a3b8">)</text>
+      <line x1="50" y1="304" x2="180" y2="304" stroke="#1e293b"/>
+      <text x="50" y="320" fill="#fbbf24">no timestamps</text>
+      <text x="50" y="333" fill="#fbbf24">stable JSON keys</text>
+      <text x="50" y="346" fill="#fbbf24">deterministic order</text>
+      <text x="50" y="365" fill="#10b981">→ prefix is bit-stable</text>
+      <text x="50" y="378" fill="#10b981">  across iterations</text>
+
+      <!-- step 2 -->
+      <rect x="200" y="160" width="150" height="230" rx="6" fill="#0b1224" stroke="#1e293b"/>
+      <text x="275" y="178" text-anchor="middle" font-size="11" font-weight="700" fill="#cbd5e1">② KV-cache lookup</text>
+      <text x="210" y="200" fill="#94a3b8">hash = sha256(</text>
+      <text x="210" y="213" fill="#94a3b8">  prompt[0:prefix_len])</text>
+      <text x="210" y="226" fill="#94a3b8">cache = kv_store.get(</text>
+      <text x="210" y="239" fill="#94a3b8">  hash)</text>
+      <line x1="210" y1="252" x2="340" y2="252" stroke="#1e293b"/>
+      <text x="210" y="270" fill="#10b981">HIT  : load N-1 turns'</text>
+      <text x="210" y="283" fill="#10b981">       K/V tensors</text>
+      <text x="210" y="296" fill="#10b981">       prefill new Δ only</text>
+      <text x="210" y="313" fill="#ef4444">MISS : full recompute</text>
+      <text x="210" y="326" fill="#ef4444">       10× cost</text>
+      <text x="210" y="343" fill="#fbbf24">$0.30 vs $3.00 / Mtok</text>
+      <text x="210" y="365" fill="#a5b4fc">Anthropic prompt-cache</text>
+      <text x="210" y="378" fill="#a5b4fc">5-min TTL on prefix</text>
+
+      <!-- step 3 -->
+      <rect x="360" y="160" width="180" height="230" rx="6" fill="#0b1224" stroke="#1e293b"/>
+      <text x="450" y="178" text-anchor="middle" font-size="11" font-weight="700" fill="#cbd5e1">③ LLM inference (masked)</text>
+      <text x="370" y="200" fill="#94a3b8">logits = model.generate(</text>
+      <text x="370" y="213" fill="#94a3b8">  prompt,</text>
+      <text x="370" y="226" fill="#94a3b8">  kv_cache,</text>
+      <text x="370" y="239" fill="#94a3b8">  logit_processor=</text>
+      <text x="370" y="252" fill="#94a3b8">    ToolStateMask(</text>
+      <text x="370" y="265" fill="#94a3b8">      allowed_prefixes=</text>
+      <text x="370" y="278" fill="#94a3b8">       ['browser_','file_']</text>
+      <text x="370" y="291" fill="#94a3b8">    )</text>
+      <text x="370" y="304" fill="#94a3b8">)</text>
+      <line x1="370" y1="316" x2="530" y2="316" stroke="#1e293b"/>
+      <text x="370" y="333" fill="#fbbf24">Tools MASKED, not</text>
+      <text x="370" y="346" fill="#fbbf24">removed — keeps tool</text>
+      <text x="370" y="359" fill="#fbbf24">DEFS in prompt stable</text>
+      <text x="370" y="378" fill="#10b981">→ KV prefix unchanged</text>
+
+      <!-- step 4 -->
+      <rect x="550" y="160" width="170" height="230" rx="6" fill="#0b1224" stroke="#1e293b"/>
+      <text x="635" y="178" text-anchor="middle" font-size="11" font-weight="700" fill="#cbd5e1">④ Parse tool_call</text>
+      <text x="560" y="200" fill="#94a3b8">{</text>
+      <text x="560" y="213" fill="#94a3b8">  "name":"browser_click",</text>
+      <text x="560" y="226" fill="#94a3b8">  "input":{</text>
+      <text x="560" y="239" fill="#94a3b8">   "index":17,</text>
+      <text x="560" y="252" fill="#94a3b8">   "selector":"a.cta"</text>
+      <text x="560" y="265" fill="#94a3b8">  }</text>
+      <text x="560" y="278" fill="#94a3b8">}</text>
+      <line x1="560" y1="291" x2="710" y2="291" stroke="#1e293b"/>
+      <text x="560" y="308" fill="#fbbf24">ONE tool_call</text>
+      <text x="560" y="321" fill="#fbbf24">per iteration</text>
+      <text x="560" y="340" fill="#a5b4fc">prefix steering</text>
+      <text x="560" y="353" fill="#a5b4fc">via state machine</text>
+      <text x="560" y="372" fill="#10b981">→ dispatch to sandbox</text>
+
+      <!-- step 5 -->
+      <rect x="730" y="160" width="190" height="230" rx="6" fill="#0b1224" stroke="#1e293b"/>
+      <text x="825" y="178" text-anchor="middle" font-size="11" font-weight="700" fill="#cbd5e1">⑤ Dispatch → sandbox</text>
+      <text x="740" y="200" fill="#94a3b8">match prefix:</text>
+      <text x="740" y="213" fill="#94a3b8"> browser_*: CDP →</text>
+      <text x="740" y="226" fill="#94a3b8">   browser-use → CDP</text>
+      <text x="740" y="239" fill="#94a3b8">   Page.dispatchMouseEvent</text>
+      <text x="740" y="252" fill="#94a3b8"> shell_*  : exec syscall</text>
+      <text x="740" y="265" fill="#94a3b8">   in /home/ubuntu PTY</text>
+      <text x="740" y="278" fill="#94a3b8"> file_*   : POSIX</text>
+      <text x="740" y="291" fill="#94a3b8">   read/write/lstat</text>
+      <text x="740" y="304" fill="#94a3b8"> message_*: bubble to UI</text>
+      <text x="740" y="317" fill="#94a3b8"> deploy_* : k8s ingress</text>
+      <line x1="740" y1="330" x2="910" y2="330" stroke="#1e293b"/>
+      <text x="740" y="347" fill="#fbbf24">All run INSIDE the same</text>
+      <text x="740" y="360" fill="#fbbf24">E2B Firecracker microVM</text>
+      <text x="740" y="378" fill="#10b981">→ result + side effects</text>
+
+      <!-- step 6 -->
+      <rect x="930" y="160" width="180" height="230" rx="6" fill="#0b1224" stroke="#1e293b"/>
+      <text x="1020" y="178" text-anchor="middle" font-size="11" font-weight="700" fill="#cbd5e1">⑥ Capture observation</text>
+      <text x="940" y="200" fill="#94a3b8">obs_full = capture()</text>
+      <text x="940" y="213" fill="#94a3b8">// e.g. full DOM, 200 KB</text>
+      <text x="940" y="234" fill="#a5b4fc">if obs_full &gt; THRESH:</text>
+      <text x="940" y="247" fill="#a5b4fc">  path = save_to_fs(</text>
+      <text x="940" y="260" fill="#a5b4fc">    obs_full)</text>
+      <text x="940" y="273" fill="#a5b4fc">  obs_compact = {</text>
+      <text x="940" y="286" fill="#a5b4fc">    summary: head(obs_full),</text>
+      <text x="940" y="299" fill="#a5b4fc">    ref: path,</text>
+      <text x="940" y="312" fill="#a5b4fc">    url: source_url</text>
+      <text x="940" y="325" fill="#a5b4fc">  }</text>
+      <line x1="940" y1="338" x2="1100" y2="338" stroke="#1e293b"/>
+      <text x="940" y="355" fill="#fbbf24">"restorable compression"</text>
+      <text x="940" y="368" fill="#fbbf24">— drop body, keep URL</text>
+      <text x="940" y="383" fill="#10b981">→ failures kept verbatim</text>
+
+      <!-- step 7 -->
+      <rect x="1120" y="160" width="200" height="230" rx="6" fill="#0b1224" stroke="#1e293b"/>
+      <text x="1220" y="178" text-anchor="middle" font-size="11" font-weight="700" fill="#cbd5e1">⑦ Append event + Knowledge Mgr</text>
+      <text x="1130" y="200" fill="#94a3b8">event_stream.append({</text>
+      <text x="1130" y="213" fill="#94a3b8">  type: "Observation",</text>
+      <text x="1130" y="226" fill="#94a3b8">  tool: "browser_click",</text>
+      <text x="1130" y="239" fill="#94a3b8">  result: obs_compact,</text>
+      <text x="1130" y="252" fill="#94a3b8">  t_ms: 4231</text>
+      <text x="1130" y="265" fill="#94a3b8">})</text>
+      <line x1="1130" y1="278" x2="1310" y2="278" stroke="#1e293b"/>
+      <text x="1130" y="295" fill="#f97316">KM async loop:</text>
+      <text x="1130" y="308" fill="#f97316">  scan recent events</text>
+      <text x="1130" y="321" fill="#f97316">  if salient → write</text>
+      <text x="1130" y="334" fill="#f97316">  /home/ubuntu/scratch/</text>
+      <text x="1130" y="347" fill="#f97316">  /home/ubuntu/artifacts/</text>
+      <text x="1130" y="366" fill="#10b981">→ goto step ①</text>
+      <text x="1130" y="379" fill="#10b981">  (≈ next iteration)</text>
+    </g>
+
+    <!-- Pipeline connector arrows -->
+    <g stroke="#06b6d4" stroke-width="1.5" fill="none">
+      <path d="M 190 275 L 200 275" marker-end="url(#arC)"/>
+      <path d="M 350 275 L 360 275" marker-end="url(#arC)"/>
+      <path d="M 540 275 L 550 275" marker-end="url(#arC)"/>
+      <path d="M 720 275 L 730 275" marker-end="url(#arC)"/>
+      <path d="M 920 275 L 930 275" marker-end="url(#arC)"/>
+      <path d="M 1110 275 L 1120 275" marker-end="url(#arC)"/>
+      <path d="M 1320 275 Q 1340 275 1340 410 Q 1340 420 50 420 Q 30 420 30 410 Q 30 280 40 275" marker-end="url(#arC)" stroke-dasharray="5,4"/>
+    </g>
+    <text x="690" y="438" font-size="11" font-style="italic" fill="#06b6d4" text-anchor="middle">loop until message_notify_user(complete) or idle()</text>
+  </g>
+
+  <!-- ============================================ -->
+  <!-- SECTION B: KV CACHE STATE MACHINE (top right) -->
+  <!-- ============================================ -->
+  <g filter="url(#sh)">
+    <rect x="1360" y="95" width="620" height="320" rx="10" fill="#111827" stroke="#7f1d1d"/>
+    <text x="1380" y="120" font-size="14" font-weight="800" fill="#ef4444">B · KV-CACHE STATE MACHINE</text>
+    <text x="1380" y="138" font-size="11" fill="#64748b" font-family="ui-monospace, Menlo, monospace">// Anthropic prompt-cache · prefix matching · 5-min TTL · 10× cost differential</text>
+
+    <g font-family="ui-monospace, Menlo, monospace" font-size="11">
+      <!-- State: COLD -->
+      <rect x="1380" y="160" width="120" height="60" rx="6" fill="#1e1b1b" stroke="#7f1d1d"/>
+      <text x="1440" y="184" text-anchor="middle" font-weight="700" fill="#fca5a5">COLD</text>
+      <text x="1440" y="202" text-anchor="middle" fill="#94a3b8" font-size="10">no prefix cached</text>
+      <text x="1440" y="215" text-anchor="middle" fill="#94a3b8" font-size="10">$3.00 / Mtok</text>
+
+      <!-- State: WARM -->
+      <rect x="1540" y="160" width="120" height="60" rx="6" fill="#0f1e1a" stroke="#10b981"/>
+      <text x="1600" y="184" text-anchor="middle" font-weight="700" fill="#86efac">WARM</text>
+      <text x="1600" y="202" text-anchor="middle" fill="#94a3b8" font-size="10">prefix hit on N tokens</text>
+      <text x="1600" y="215" text-anchor="middle" fill="#94a3b8" font-size="10">$0.30 / Mtok on cached</text>
+
+      <!-- State: INVALIDATED -->
+      <rect x="1700" y="160" width="160" height="60" rx="6" fill="#1e1b1b" stroke="#f97316"/>
+      <text x="1780" y="184" text-anchor="middle" font-weight="700" fill="#fdba74">INVALIDATED</text>
+      <text x="1780" y="202" text-anchor="middle" fill="#94a3b8" font-size="10">prefix bytes changed</text>
+      <text x="1780" y="215" text-anchor="middle" fill="#94a3b8" font-size="10">→ partial recompute</text>
+
+      <!-- arrows between states -->
+      <line x1="1500" y1="190" x2="1540" y2="190" stroke="#10b981" stroke-width="2" marker-end="url(#arG)"/>
+      <text x="1520" y="180" text-anchor="middle" font-size="9" fill="#10b981">1st turn</text>
+      <line x1="1660" y1="190" x2="1700" y2="190" stroke="#f97316" stroke-width="2" marker-end="url(#arO)"/>
+      <text x="1680" y="180" text-anchor="middle" font-size="9" fill="#f97316">mutation</text>
+      <path d="M 1780 220 Q 1620 260 1440 220" stroke="#ef4444" stroke-width="2" fill="none" marker-end="url(#arR)"/>
+      <text x="1610" y="263" text-anchor="middle" font-size="9" fill="#ef4444">if TTL expired or full re-prefill</text>
+
+      <!-- Invalidation triggers list -->
+      <text x="1380" y="255" font-size="12" font-weight="700" fill="#fca5a5">Invalidation triggers (verified):</text>
+      <text x="1380" y="275" fill="#fee2e2">• timestamp in system prompt          → kills full cache</text>
+      <text x="1380" y="291" fill="#fee2e2">• tool added/removed mid-task         → shifts prompt offsets</text>
+      <text x="1380" y="307" fill="#fee2e2">• JSON key reordering by serializer   → silent break</text>
+      <text x="1380" y="323" fill="#fee2e2">• rewriting prior observation         → invalidates from that point</text>
+      <text x="1380" y="339" fill="#fee2e2">• new tool definition (defs are prefix)→ invalidates whole prefix</text>
+      <text x="1380" y="358" font-size="11" font-style="italic" fill="#fcd34d">Manus countermeasures:</text>
+      <text x="1380" y="376" fill="#fde68a">  - mask tool logits (don't remove)   - stable JSON serializer</text>
+      <text x="1380" y="392" fill="#fde68a">  - append-only event stream         - todo.md goes at END (recent attn)</text>
+      <text x="1380" y="408" fill="#fde68a">  - no precision time in static prompt - reuse same model + endpoint</text>
+    </g>
+  </g>
+
+  <!-- ============================================ -->
+  <!-- SECTION C: EVENT STREAM DATA STRUCTURE  -->
+  <!-- ============================================ -->
+  <g filter="url(#sh)">
+    <rect x="20" y="435" width="900" height="370" rx="10" fill="#111827" stroke="#334155"/>
+    <text x="40" y="460" font-size="14" font-weight="800" fill="#f97316">C · EVENT STREAM — append-only context, the agent's working memory</text>
+    <text x="40" y="478" font-size="11" fill="#64748b" font-family="ui-monospace, Menlo, monospace">// not a chat — a typed event log. read sequentially each iteration. one mutation = cache miss.</text>
+
+    <g font-family="ui-monospace, Menlo, monospace" font-size="10.5">
+      <!-- Schema -->
+      <text x="40" y="502" font-size="11" font-weight="700" fill="#cbd5e1">type Event =</text>
+      <text x="60" y="520" fill="#a5b4fc">| Message      { role: "user"|"assistant",  text }</text>
+      <text x="60" y="536" fill="#a5b4fc">| Plan         { steps: PlanStep[],          author: "planner" }</text>
+      <text x="60" y="552" fill="#a5b4fc">| Action       { tool, input,                 author: "executor" }</text>
+      <text x="60" y="568" fill="#a5b4fc">| Observation  { tool, result, exit_code,     latency_ms }</text>
+      <text x="60" y="584" fill="#a5b4fc">| Knowledge    { ref: file_path,              author: "km" }</text>
+      <text x="60" y="600" fill="#a5b4fc">| Datasource   { api,  schema_id,             author: "executor" }</text>
+
+      <!-- Example trace -->
+      <text x="40" y="630" font-size="11" font-weight="700" fill="#cbd5e1">Concrete trace (truncated, session_id = s_84a2…):</text>
+      <rect x="40" y="640" width="860" height="146" rx="4" fill="#0b1224" stroke="#1e293b"/>
+      <text x="50" y="660" fill="#94a3b8">[0] Message     {role:"user", text:"compare top 10 noise-cancelling headphones &lt;$400"}</text>
+      <text x="50" y="676" fill="#a5b4fc">[1] Plan        {steps:[{id:1,goal:"build candidate list"},{id:2,goal:"per-item spec dive"},…]}</text>
+      <text x="50" y="692" fill="#10b981">[2] Action      {tool:"info_search_web", input:{q:"best noise cancelling headphones 2026"}}</text>
+      <text x="50" y="708" fill="#fbbf24">[3] Observation {tool:"info_search_web", result:{ref:"/scratch/srp_1.json", n=37}, t=820ms}</text>
+      <text x="50" y="724" fill="#10b981">[4] Action      {tool:"file_read", input:{path:"/scratch/srp_1.json", lines:[0,200]}}</text>
+      <text x="50" y="740" fill="#fbbf24">[5] Observation {tool:"file_read", result:"…title=Bose QC45, url=…", exit:0}</text>
+      <text x="50" y="756" fill="#f97316">[6] Knowledge   {ref:"/home/ubuntu/artifacts/shortlist.md"}      &lt;-- KM persisted</text>
+      <text x="50" y="772" fill="#10b981">[7] Action      {tool:"spawn_subagent", input:{type:"WideResearch", n=10, schema_id:"spec"}}</text>
+
+      <!-- Right side -->
+      <text x="40" y="808" font-size="11" font-weight="700" fill="#fca5a5">Read-side rules</text>
+    </g>
+  </g>
+
+  <!-- ============================================ -->
+  <!-- SECTION D: MULTI-AGENT CALL PROTOCOL  -->
+  <!-- ============================================ -->
+  <g filter="url(#sh)">
+    <rect x="940" y="435" width="1040" height="370" rx="10" fill="#111827" stroke="#7c3aed"/>
+    <text x="960" y="460" font-size="14" font-weight="800" fill="#a78bfa">D · MULTI-AGENT CALL PROTOCOL  (Planner → Sub-agent → submit_results)</text>
+    <text x="960" y="478" font-size="11" fill="#64748b" font-family="ui-monospace, Menlo, monospace">// not chat. function calls with schemas. constrained decoding enforces return type.</text>
+
+    <g font-family="ui-monospace, Menlo, monospace" font-size="10.5">
+      <!-- Planner side -->
+      <rect x="960" y="492" width="430" height="290" rx="6" fill="#1a1432" stroke="#7c3aed"/>
+      <text x="975" y="512" font-size="11" font-weight="700" fill="#c4b5fd">PLANNER  (Claude Sonnet, isolated ctx)</text>
+      <text x="975" y="535" fill="#cbd5e1">def plan(task, event_stream) -&gt; Plan:</text>
+      <text x="975" y="551" fill="#cbd5e1">  steps = decompose(task)</text>
+      <text x="975" y="567" fill="#cbd5e1">  for step in steps:</text>
+      <text x="975" y="583" fill="#cbd5e1">    if step.complexity == SIMPLE:</text>
+      <text x="975" y="599" fill="#86efac">      handle = spawn_subagent(</text>
+      <text x="975" y="615" fill="#86efac">        kind = "instruction-only",</text>
+      <text x="975" y="631" fill="#86efac">        instruction = step.goal,</text>
+      <text x="975" y="647" fill="#86efac">        schema = step.return_schema,   ⬅ Planner DEFINES schema</text>
+      <text x="975" y="663" fill="#86efac">        ctx    = None)                  ⬅ no parent context</text>
+      <text x="975" y="681" fill="#cbd5e1">    elif step.complexity == COMPLEX:</text>
+      <text x="975" y="697" fill="#86efac">      handle = spawn_subagent(</text>
+      <text x="975" y="713" fill="#86efac">        kind = "context-inheriting",</text>
+      <text x="975" y="729" fill="#86efac">        instruction = step.goal,</text>
+      <text x="975" y="745" fill="#86efac">        schema = step.return_schema,</text>
+      <text x="975" y="761" fill="#86efac">        ctx = event_stream.snapshot(),  ⬅ full parent trajectory</text>
+      <text x="975" y="777" fill="#86efac">        fs_share = "/home/ubuntu")      ⬅ same VM, shared FS</text>
+
+      <!-- Sub-agent side -->
+      <rect x="1400" y="492" width="560" height="290" rx="6" fill="#0e2e22" stroke="#10b981"/>
+      <text x="1415" y="512" font-size="11" font-weight="700" fill="#86efac">SUB-AGENT  (separate ctx window, own tool set)</text>
+      <text x="1415" y="535" fill="#cbd5e1">def run(instruction, schema, ctx=None, fs_share=None):</text>
+      <text x="1415" y="551" fill="#cbd5e1">  events = ctx or new_event_stream()</text>
+      <text x="1415" y="567" fill="#cbd5e1">  loop:</text>
+      <text x="1415" y="583" fill="#cbd5e1">    out = inner_react_loop(instruction, events)</text>
+      <text x="1415" y="599" fill="#fbbf24">    # logit_processor is BIASED toward submit_results</text>
+      <text x="1415" y="615" fill="#fbbf24">    # once schema fields are "filled enough"</text>
+      <text x="1415" y="635" fill="#86efac">    if model_emits("submit_results"):</text>
+      <text x="1415" y="651" fill="#86efac">      payload = constrained_decode(</text>
+      <text x="1415" y="667" fill="#86efac">        json_schema = schema,            ⬅ enforced char-by-char</text>
+      <text x="1415" y="683" fill="#86efac">        max_retries = 1)                  ⬅ no free-form return</text>
+      <text x="1415" y="699" fill="#86efac">      return SubmitResults(payload)</text>
+      <text x="1415" y="719" fill="#94a3b8">  # No back-channel to planner.</text>
+      <text x="1415" y="735" fill="#94a3b8">  # All communication via:</text>
+      <text x="1415" y="751" fill="#94a3b8">  #   (a) submit_results JSON, or</text>
+      <text x="1415" y="767" fill="#94a3b8">  #   (b) files written to /home/ubuntu</text>
+    </g>
+
+    <!-- Arrow between -->
+    <path d="M 1390 605 L 1400 605" stroke="#a78bfa" stroke-width="2.5" marker-end="url(#ar)"/>
+    <text x="1395" y="595" text-anchor="middle" font-size="9" fill="#a78bfa">spawn</text>
+    <path d="M 1400 700 L 1390 700" stroke="#10b981" stroke-width="2.5" marker-end="url(#arG)"/>
+    <text x="1395" y="715" text-anchor="middle" font-size="9" fill="#10b981">return</text>
+  </g>
+
+  <!-- ============================================ -->
+  <!-- SECTION E: TOOL DISPATCH TREE  -->
+  <!-- ============================================ -->
+  <g filter="url(#sh)">
+    <rect x="20" y="825" width="1180" height="450" rx="10" fill="#111827" stroke="#334155"/>
+    <text x="40" y="850" font-size="14" font-weight="800" fill="#22d3ee">E · TOOL DISPATCH TREE — function call → kernel/CDP/userspace</text>
+    <text x="40" y="868" font-size="11" fill="#64748b" font-family="ui-monospace, Menlo, monospace">// what actually happens when the model emits a tool_call</text>
+
+    <g font-family="ui-monospace, Menlo, monospace" font-size="10">
+      <!-- ROOT -->
+      <rect x="500" y="885" width="200" height="40" rx="6" fill="#0b1224" stroke="#22d3ee"/>
+      <text x="600" y="910" text-anchor="middle" font-size="11" font-weight="700" fill="#67e8f9">tool_call dispatcher</text>
+
+      <!-- BROWSER branch -->
+      <rect x="50" y="960" width="220" height="34" rx="4" fill="#0b1224" stroke="#1e293b"/>
+      <text x="160" y="982" text-anchor="middle" font-weight="700" fill="#cbd5e1">browser_*  (×13)</text>
+
+      <rect x="50" y="1010" width="220" height="34" rx="4" fill="#0b1224" stroke="#1e293b"/>
+      <text x="160" y="1032" text-anchor="middle" fill="#94a3b8">browser-use (Python)</text>
+      <rect x="50" y="1060" width="220" height="34" rx="4" fill="#0b1224" stroke="#1e293b"/>
+      <text x="160" y="1082" text-anchor="middle" fill="#94a3b8">playwright over CDP (ws)</text>
+      <rect x="50" y="1110" width="220" height="34" rx="4" fill="#0b1224" stroke="#1e293b"/>
+      <text x="160" y="1132" text-anchor="middle" fill="#94a3b8">Chromium :9222 Page.*</text>
+      <text x="60" y="1158" fill="#fbbf24">  Page.navigate(url)</text>
+      <text x="60" y="1172" fill="#fbbf24">  Runtime.evaluate(js)</text>
+      <text x="60" y="1186" fill="#fbbf24">  DOM.querySelector</text>
+      <text x="60" y="1200" fill="#fbbf24">  Input.dispatchMouseEvent</text>
+      <text x="60" y="1218" fill="#94a3b8" font-style="italic">obs: serialized DOM,</text>
+      <text x="60" y="1232" fill="#94a3b8" font-style="italic">screenshots, console</text>
+
+      <!-- SHELL branch -->
+      <rect x="290" y="960" width="220" height="34" rx="4" fill="#0b1224" stroke="#1e293b"/>
+      <text x="400" y="982" text-anchor="middle" font-weight="700" fill="#cbd5e1">shell_*  (×5)</text>
+
+      <rect x="290" y="1010" width="220" height="34" rx="4" fill="#0b1224" stroke="#1e293b"/>
+      <text x="400" y="1032" text-anchor="middle" fill="#94a3b8">tool server (long-lived)</text>
+      <rect x="290" y="1060" width="220" height="34" rx="4" fill="#0b1224" stroke="#1e293b"/>
+      <text x="400" y="1082" text-anchor="middle" fill="#94a3b8">forkpty(3) → /bin/bash</text>
+      <rect x="290" y="1110" width="220" height="34" rx="4" fill="#0b1224" stroke="#1e293b"/>
+      <text x="400" y="1132" text-anchor="middle" fill="#94a3b8">execve(2) — uid=ubuntu</text>
+      <text x="300" y="1158" fill="#fbbf24">  shell_exec(cmd, cwd)</text>
+      <text x="300" y="1172" fill="#fbbf24">  shell_view(handle)</text>
+      <text x="300" y="1186" fill="#fbbf24">  shell_wait(handle, t)</text>
+      <text x="300" y="1200" fill="#fbbf24">  shell_kill(handle)</text>
+      <text x="300" y="1218" fill="#94a3b8" font-style="italic">long procs survive turn,</text>
+      <text x="300" y="1232" fill="#94a3b8" font-style="italic">addressable by handle id</text>
+
+      <!-- FILE branch -->
+      <rect x="530" y="960" width="220" height="34" rx="4" fill="#0b1224" stroke="#1e293b"/>
+      <text x="640" y="982" text-anchor="middle" font-weight="700" fill="#cbd5e1">file_*  (×5)</text>
+
+      <rect x="530" y="1010" width="220" height="34" rx="4" fill="#0b1224" stroke="#1e293b"/>
+      <text x="640" y="1032" text-anchor="middle" fill="#94a3b8">POSIX wrappers</text>
+      <rect x="530" y="1060" width="220" height="34" rx="4" fill="#0b1224" stroke="#1e293b"/>
+      <text x="640" y="1082" text-anchor="middle" fill="#94a3b8">open/read/write/lstat</text>
+      <rect x="530" y="1110" width="220" height="34" rx="4" fill="#0b1224" stroke="#1e293b"/>
+      <text x="640" y="1132" text-anchor="middle" fill="#94a3b8">ext4 on Firecracker rootfs</text>
+      <text x="540" y="1158" fill="#fbbf24">  file_read(path, lines)</text>
+      <text x="540" y="1172" fill="#fbbf24">  file_write(path, body)</text>
+      <text x="540" y="1186" fill="#fbbf24">  file_str_replace</text>
+      <text x="540" y="1200" fill="#fbbf24">  file_find_in_content (grep)</text>
+      <text x="540" y="1214" fill="#fbbf24">  file_find_by_name (glob)</text>
+      <text x="540" y="1232" fill="#94a3b8" font-style="italic">no embedding index</text>
+
+      <!-- MESSAGE branch -->
+      <rect x="770" y="960" width="180" height="34" rx="4" fill="#0b1224" stroke="#1e293b"/>
+      <text x="860" y="982" text-anchor="middle" font-weight="700" fill="#cbd5e1">message_*  (×2)</text>
+      <rect x="770" y="1010" width="180" height="34" rx="4" fill="#0b1224" stroke="#1e293b"/>
+      <text x="860" y="1032" text-anchor="middle" fill="#94a3b8">grpc bubble → UI</text>
+      <text x="780" y="1060" fill="#fbbf24">notify_user(text)</text>
+      <text x="780" y="1074" fill="#fbbf24">ask_user(text)</text>
+      <text x="780" y="1098" fill="#94a3b8" font-style="italic">blocks loop until</text>
+      <text x="780" y="1112" fill="#94a3b8" font-style="italic">user replies; survives</text>
+      <text x="780" y="1126" fill="#94a3b8" font-style="italic">VM sleep transparently</text>
+
+      <!-- DEPLOY branch -->
+      <rect x="970" y="960" width="200" height="34" rx="4" fill="#0b1224" stroke="#1e293b"/>
+      <text x="1070" y="982" text-anchor="middle" font-weight="700" fill="#cbd5e1">deploy_*  (×2)</text>
+      <rect x="970" y="1010" width="200" height="34" rx="4" fill="#0b1224" stroke="#1e293b"/>
+      <text x="1070" y="1032" text-anchor="middle" fill="#94a3b8">host-side k8s API</text>
+      <text x="980" y="1060" fill="#fbbf24">expose_port(p)</text>
+      <text x="980" y="1074" fill="#fbbf24">apply_deployment(cfg)</text>
+      <text x="980" y="1098" fill="#94a3b8" font-style="italic">cf-tunneled public URL</text>
+      <text x="980" y="1112" fill="#94a3b8" font-style="italic">→ live previewable site</text>
+
+      <!-- Connect lines from root to branches -->
+      <g stroke="#22d3ee" stroke-width="1.5" fill="none">
+        <path d="M 600 925 Q 600 945 160 960" marker-end="url(#arC)"/>
+        <path d="M 600 925 Q 600 945 400 960" marker-end="url(#arC)"/>
+        <path d="M 600 925 L 640 960" marker-end="url(#arC)"/>
+        <path d="M 600 925 Q 600 945 860 960" marker-end="url(#arC)"/>
+        <path d="M 600 925 Q 600 945 1070 960" marker-end="url(#arC)"/>
+      </g>
+      <!-- Vertical connectors within columns -->
+      <g stroke="#1e293b" stroke-width="1" fill="none">
+        <line x1="160" y1="994" x2="160" y2="1010"/>
+        <line x1="160" y1="1044" x2="160" y2="1060"/>
+        <line x1="160" y1="1094" x2="160" y2="1110"/>
+        <line x1="400" y1="994" x2="400" y2="1010"/>
+        <line x1="400" y1="1044" x2="400" y2="1060"/>
+        <line x1="400" y1="1094" x2="400" y2="1110"/>
+        <line x1="640" y1="994" x2="640" y2="1010"/>
+        <line x1="640" y1="1044" x2="640" y2="1060"/>
+        <line x1="640" y1="1094" x2="640" y2="1110"/>
+        <line x1="860" y1="994" x2="860" y2="1010"/>
+        <line x1="1070" y1="994" x2="1070" y2="1010"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- ============================================ -->
+  <!-- SECTION F: SANDBOX INTERNALS (right of E)  -->
+  <!-- ============================================ -->
+  <g filter="url(#sh)">
+    <rect x="1220" y="825" width="760" height="450" rx="10" fill="#111827" stroke="#334155"/>
+    <text x="1240" y="850" font-size="14" font-weight="800" fill="#94a3b8">F · SANDBOX INTERNALS — E2B Firecracker microVM (1 per session)</text>
+    <text x="1240" y="868" font-size="11" fill="#64748b" font-family="ui-monospace, Menlo, monospace">// Firecracker (KVM-backed) · boot ≈ 150 ms · auto-sleep idle · paid: persist 14 d</text>
+
+    <g font-family="ui-monospace, Menlo, monospace" font-size="10">
+      <!-- Layered cake -->
+      <rect x="1240" y="884" width="720" height="36" rx="4" fill="#0b1224" stroke="#475569"/>
+      <text x="1600" y="907" text-anchor="middle" fill="#cbd5e1" font-weight="700">L5  Agent tool server (long-lived python, owns tool dispatch + KM async loop)</text>
+
+      <rect x="1240" y="924" width="720" height="36" rx="4" fill="#0b1224" stroke="#475569"/>
+      <text x="1600" y="947" text-anchor="middle" fill="#cbd5e1">L4  User-space processes  ·  bash · python3.10 · node20 · chromium (headless :9222)</text>
+
+      <rect x="1240" y="964" width="720" height="36" rx="4" fill="#0b1224" stroke="#475569"/>
+      <text x="1600" y="987" text-anchor="middle" fill="#cbd5e1">L3  uid=ubuntu (sudo)  ·  cgroups v2 cpu/mem caps  ·  apparmor profile</text>
+
+      <rect x="1240" y="1004" width="720" height="36" rx="4" fill="#0b1224" stroke="#475569"/>
+      <text x="1600" y="1027" text-anchor="middle" fill="#cbd5e1">L2  Ubuntu 22.04 LTS rootfs (ext4)  ·  /home/ubuntu persistent  ·  /opt/.manus read-only</text>
+
+      <rect x="1240" y="1044" width="720" height="36" rx="4" fill="#0b1224" stroke="#475569"/>
+      <text x="1600" y="1067" text-anchor="middle" fill="#cbd5e1">L1  Linux 5.x guest kernel  ·  virtio devices · virtio-net (egress only)</text>
+
+      <rect x="1240" y="1084" width="720" height="36" rx="4" fill="#1a1300" stroke="#f59e0b"/>
+      <text x="1600" y="1107" text-anchor="middle" fill="#fcd34d" font-weight="700">L0  Firecracker VMM (Rust)  ·  KVM ioctl()s  ·  ~5 MiB memory overhead per VM</text>
+
+      <!-- side annotations -->
+      <text x="1240" y="1145" font-weight="700" fill="#fca5a5">Key constraints &amp; failure modes</text>
+      <text x="1240" y="1165" fill="#fee2e2">• Network: egress only (no inbound until deploy_expose_port → cf tunnel)</text>
+      <text x="1240" y="1181" fill="#fee2e2">• Persistence: /home/ubuntu survives sleep; ramfs/tmp does NOT</text>
+      <text x="1240" y="1197" fill="#fee2e2">• Crash recovery: VM resumed from last snapshot; event_stream is source of truth</text>
+      <text x="1240" y="1213" fill="#fee2e2">• Sub-agent isolation: separate LLM ctx, SHARED FS — no /proc isolation between them</text>
+      <text x="1240" y="1229" fill="#fee2e2">• MCPs: run as CLI bins under same uid as agent — no extra sandboxing layer</text>
+      <text x="1240" y="1245" fill="#fee2e2">• Anti-bot fallback: punt to Browser Operator (user's local Chrome over WSS)</text>
+      <text x="1240" y="1261" fill="#fee2e2">• Resource caps: per-VM cpu/mem published as plan tier; no per-tool limits</text>
+    </g>
+  </g>
+
+  <!-- ============================================ -->
+  <!-- SECTION G: FILESYSTEM AS MEMORY ACCESS  -->
+  <!-- ============================================ -->
+  <g filter="url(#sh)">
+    <rect x="20" y="1295" width="1180" height="450" rx="10" fill="#111827" stroke="#f59e0b"/>
+    <text x="40" y="1320" font-size="14" font-weight="800" fill="#fbbf24">G · FILESYSTEM-AS-MEMORY  — directory layout, access patterns, "restorable compression"</text>
+    <text x="40" y="1338" font-size="11" fill="#64748b" font-family="ui-monospace, Menlo, monospace">// no vectorstore, no embeddings. retrieval is glob + grep + read(N lines).</text>
+
+    <g font-family="ui-monospace, Menlo, monospace" font-size="10.5">
+      <!-- tree -->
+      <rect x="40" y="1356" width="560" height="370" rx="6" fill="#0b1224" stroke="#1e293b"/>
+      <text x="60" y="1378" font-weight="700" fill="#fde68a">/home/ubuntu/                       (persistent · per-session · 14d)</text>
+      <text x="80" y="1398" fill="#cbd5e1">├── todo.md                         ⬅ recitation, rewritten each turn,</text>
+      <text x="80" y="1414" fill="#94a3b8">│                                    appended to END of prompt</text>
+      <text x="80" y="1430" fill="#cbd5e1">├── scratch/                        ⬅ intermediate junk (large blobs)</text>
+      <text x="80" y="1446" fill="#cbd5e1">│   ├── srp_1.json   (47 KB)        ← compacted in context to {ref:…}</text>
+      <text x="80" y="1462" fill="#cbd5e1">│   ├── srp_2.json   (62 KB)</text>
+      <text x="80" y="1478" fill="#cbd5e1">│   └── page_amazon_qc45.html (812 KB) — body dropped, URL retained</text>
+      <text x="80" y="1494" fill="#cbd5e1">├── artifacts/                      ⬅ Knowledge Manager writes here</text>
+      <text x="80" y="1510" fill="#cbd5e1">│   ├── shortlist.md</text>
+      <text x="80" y="1526" fill="#cbd5e1">│   ├── spec_matrix.csv</text>
+      <text x="80" y="1542" fill="#cbd5e1">│   └── final_report.docx</text>
+      <text x="80" y="1558" fill="#cbd5e1">├── full_tool_results/              ⬅ raw observations &gt; THRESH</text>
+      <text x="80" y="1574" fill="#cbd5e1">│   └── obs_0042.json</text>
+      <text x="80" y="1590" fill="#cbd5e1">├── subagent_returns/               ⬅ each sub-agent's submit_results</text>
+      <text x="80" y="1606" fill="#cbd5e1">│   ├── sa_001.json   (schema=spec)</text>
+      <text x="80" y="1622" fill="#cbd5e1">│   └── sa_002.json   (schema=spec)</text>
+      <text x="80" y="1638" fill="#94a3b8">└── .manus_session/                 ⬅ system metadata</text>
+      <text x="80" y="1654" fill="#94a3b8">    ├── event_stream.jsonl   (append-only WAL of every event)</text>
+      <text x="80" y="1670" fill="#94a3b8">    ├── plan.json</text>
+      <text x="80" y="1686" fill="#94a3b8">    └── kv_prefix_hash.txt   (last known good cache prefix)</text>
+      <text x="60" y="1710" font-style="italic" fill="#64748b">/opt/.manus/  (read-only system tools, tool server binaries)</text>
+    </g>
+
+    <!-- access patterns -->
+    <rect x="620" y="1356" width="560" height="370" rx="6" fill="#0b1224" stroke="#1e293b"/>
+    <text x="640" y="1378" font-size="11" font-weight="700" fill="#fde68a">Access patterns (what replaces RAG)</text>
+
+    <text x="640" y="1402" font-size="11" fill="#86efac" font-family="ui-monospace, Menlo, monospace">$ file_find_by_name("**/*.json", base="scratch/")</text>
+    <text x="640" y="1418" font-size="10" fill="#94a3b8" font-family="ui-monospace, Menlo, monospace">  → ["scratch/srp_1.json","scratch/srp_2.json"]   (cheap, O(dir))</text>
+
+    <text x="640" y="1442" font-size="11" fill="#86efac" font-family="ui-monospace, Menlo, monospace">$ file_find_in_content("Bose QC45", base="scratch/")</text>
+    <text x="640" y="1458" font-size="10" fill="#94a3b8" font-family="ui-monospace, Menlo, monospace">  → [{path:"scratch/srp_1.json", line:142, ctx:"…Bose QC45 review…"}]</text>
+
+    <text x="640" y="1482" font-size="11" fill="#86efac" font-family="ui-monospace, Menlo, monospace">$ file_read("scratch/srp_1.json", lines=[140,160])</text>
+    <text x="640" y="1498" font-size="10" fill="#94a3b8" font-family="ui-monospace, Menlo, monospace">  → only the 20 needed lines re-enter context</text>
+
+    <text x="640" y="1522" font-size="11" font-weight="700" fill="#fca5a5">Restorable compression rule</text>
+    <text x="640" y="1542" font-size="10.5" fill="#fee2e2" font-family="ui-monospace, Menlo, monospace">obs_in_ctx = {</text>
+    <text x="640" y="1558" font-size="10.5" fill="#fee2e2" font-family="ui-monospace, Menlo, monospace">  summary: first_n_lines(blob, 40),    // small &amp; cheap</text>
+    <text x="640" y="1574" font-size="10.5" fill="#fee2e2" font-family="ui-monospace, Menlo, monospace">  ref:     "scratch/page_amazon_qc45.html",</text>
+    <text x="640" y="1590" font-size="10.5" fill="#fee2e2" font-family="ui-monospace, Menlo, monospace">  url:     "https://amazon.com/.../qc45",   // any-time re-fetchable</text>
+    <text x="640" y="1606" font-size="10.5" fill="#fee2e2" font-family="ui-monospace, Menlo, monospace">  bytes_dropped: 803321                   // for audit</text>
+    <text x="640" y="1622" font-size="10.5" fill="#fee2e2" font-family="ui-monospace, Menlo, monospace">}</text>
+    <text x="640" y="1646" font-size="11" font-weight="700" fill="#86efac">Why no embeddings:</text>
+    <text x="640" y="1664" font-size="10.5" fill="#a7f3d0">• adds a separate service + index rebuild cost</text>
+    <text x="640" y="1680" font-size="10.5" fill="#a7f3d0">• grep is exact; embeddings are semantic-fuzzy (often wrong for code/JSON)</text>
+    <text x="640" y="1696" font-size="10.5" fill="#a7f3d0">• retrieval latency &lt; 5 ms for a 100 MB tree; embeddings can be 100s of ms</text>
+    <text x="640" y="1712" font-size="10.5" fill="#a7f3d0">• filesystem operations are themselves cacheable in the KV prefix</text>
+  </g>
+
+  <!-- ============================================ -->
+  <!-- SECTION H: MODEL ROUTING + FAILURE MODES  -->
+  <!-- ============================================ -->
+  <g filter="url(#sh)">
+    <rect x="1220" y="1295" width="760" height="450" rx="10" fill="#111827" stroke="#334155"/>
+    <text x="1240" y="1320" font-size="14" font-weight="800" fill="#cbd5e1">H · MODEL ROUTING + FAILURE MODES</text>
+    <text x="1240" y="1338" font-size="11" fill="#64748b" font-family="ui-monospace, Menlo, monospace">// task-class → model, with KV-cache infra quality as a hard input</text>
+
+    <g font-family="ui-monospace, Menlo, monospace" font-size="10.5">
+      <text x="1240" y="1362" font-weight="700" fill="#a5b4fc">route(task) -&gt; (provider, model, endpoint):</text>
+      <text x="1240" y="1380" fill="#cbd5e1">  match task.kind:</text>
+      <text x="1240" y="1396" fill="#cbd5e1">    coding | tool_loop  -&gt; (anthropic, "claude-sonnet-4-x", us-east)</text>
+      <text x="1240" y="1412" fill="#cbd5e1">    multi_modal         -&gt; (google,    "gemini-2.x-pro",   us-c)</text>
+      <text x="1240" y="1428" fill="#cbd5e1">    math | symbolic     -&gt; (openai,    "o-series",          api)</text>
+      <text x="1240" y="1444" fill="#cbd5e1">    cheap_subagent      -&gt; (self,      "qwen-ft-{rev}",    on-prem)</text>
+      <text x="1240" y="1466" fill="#fbbf24">  # hard requirement: prompt-cache support on chosen endpoint</text>
+      <text x="1240" y="1482" fill="#fbbf24">  if not endpoint.supports_prompt_cache(): fallback_to_anthropic()</text>
+
+      <text x="1240" y="1518" font-weight="700" fill="#fca5a5">Documented failure-handling mechanisms</text>
+      <text x="1240" y="1538" fill="#fee2e2">① Errors-in-context: stack traces NOT cleaned, fed back as Observation</text>
+      <text x="1240" y="1554" fill="#fee2e2">② Constrained decoding on submit_results: no malformed sub-agent returns</text>
+      <text x="1240" y="1570" fill="#fee2e2">③ Restorable compression: lossless — body droppable, URL retained</text>
+      <text x="1240" y="1586" fill="#fee2e2">④ todo.md recitation: counteracts lost-in-the-middle attention drift</text>
+      <text x="1240" y="1602" fill="#fee2e2">⑤ Browser Operator handover on anti-bot detection (CAPTCHA, cf, etc.)</text>
+
+      <text x="1240" y="1638" font-weight="700" fill="#fdba74">Undocumented / open questions</text>
+      <text x="1240" y="1658" fill="#fef3c7">• tool timeout policy &amp; per-tool retry budget</text>
+      <text x="1240" y="1674" fill="#fef3c7">• LLM API rate-limit fallback chain</text>
+      <text x="1240" y="1690" fill="#fef3c7">• runaway-loop circuit breaker (no public spec for max-iterations)</text>
+      <text x="1240" y="1706" fill="#fef3c7">• malicious sub-agent containment (FS is shared in COMPLEX mode)</text>
+    </g>
+  </g>
+
+  <!-- Footer -->
+  <text x="1000" y="1780" text-anchor="middle" font-size="11" fill="#64748b">Solid lines = verified from Manus blog / Peak Ji interviews / leaked manus_20250310 / E2B case study.   Italicized "open questions" are not in public documentation.</text>
+</svg>
